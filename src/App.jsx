@@ -81,9 +81,10 @@ function ShopHome() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All Products');
   const [cart, setCart] = useState([]);
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-
+ const [customerName, setCustomerName] = useState('');
+const [customerPhone, setCustomerPhone] = useState('');
+const [discount, setDiscount] = useState(0);
+const [paymentMethod, setPaymentMethod] = useState('Cash');
   useEffect(() => {
     async function loadProducts() {
       try {
@@ -160,13 +161,21 @@ function ShopHome() {
     );
   }
 
-  const total = cart.reduce(
-    (sum, item) => sum + Number(item.selling_price || 0) * item.quantity,
-    0
-  );
+  const subtotal = cart.reduce(
+  (sum, item) =>
+    sum + Number(item.selling_price || 0) * item.quantity,
+  0
+);
 
-  const [savingBill, setSavingBill] = useState(false);
-  const [savedInvoice, setSavedInvoice] = useState('');
+const discountAmount = Math.min(
+  subtotal,
+  Math.max(0, Number(discount) || 0)
+);
+
+const total = subtotal - discountAmount;
+
+const [savingBill, setSavingBill] = useState(false);
+const [savedInvoice, setSavedInvoice] = useState('');
 
 async function printBill() {
   if (cart.length === 0) {
@@ -179,47 +188,53 @@ async function printBill() {
     return;
   }
 
-  setSavingBill(true);
-
-  const { data, error } = await supabase.rpc(
-    'create_agency_sale_admin',
-    {
-      p_customer_name: customerName.trim(),
-      p_customer_phone: customerPhone.trim(),
-      p_discount: 0,
-      p_tax: 0,
-      p_payment_method: 'Cash',
-      p_items: cart.map((item) => ({
-        product_id: item.id,
-        quantity: item.quantity,
-      })),
-    }
-  );
-
-  setSavingBill(false);
-
-  if (error) {
-    alert('Unable to save bill: ' + error.message);
+  if (Number(discount) < 0) {
+    alert('Discount cannot be negative.');
     return;
   }
 
-  setSavedInvoice(data.invoice_no);
+  setSavingBill(true);
 
-  alert('Bill saved successfully! Invoice: ' + data.invoice_no);
+  try {
+    const { data, error } = await supabase.rpc(
+      'create_agency_sale_admin',
+      {
+        p_customer_name: customerName.trim(),
+        p_customer_phone: customerPhone.trim(),
+        p_discount: discountAmount,
+        p_tax: 0,
+        p_payment_method: paymentMethod,
+        p_items: cart.map((item) => ({
+          product_id: item.id,
+          quantity: item.quantity,
+        })),
+      }
+    );
 
-  const { data: updatedProducts, error: refreshError } = await supabase
-  .from('products')
-  .select('*')
-  .eq('is_active', true)
-  .order('name', { ascending: true });
+    if (error) throw error;
 
-if (!refreshError) {
-  setProducts(updatedProducts || []);
+    setSavedInvoice(data.invoice_no);
+
+    alert('Bill saved successfully! Invoice: ' + data.invoice_no);
+
+    const { data: updatedProducts, error: refreshError } =
+      await supabase
+        .from('products')
+        .select('*')
+        .eq('is_active', true)
+        .order('name', { ascending: true });
+
+    if (!refreshError) {
+      setProducts(updatedProducts || []);
+    }
+
+    window.print();
+  } catch (error) {
+    alert('Unable to save bill: ' + error.message);
+  } finally {
+    setSavingBill(false);
+  }
 }
-  window.print();
-}
-
-
   return (
     <div className="website">
       <header className="navbar">
@@ -443,13 +458,13 @@ if (!refreshError) {
             ))}
           </div>
         </section>
-
+  
         <section className="billing-section" id="billing">
           <div className="section-heading">
             <p>SHOP BILLING</p>
             <h2>Create Your Bill</h2>
             <span>
-              Add products and prepare a printable bill.
+              Add products and prepare a printable customer invoice.
             </span>
           </div>
 
@@ -457,23 +472,50 @@ if (!refreshError) {
             <div className="customer-details">
               <h3>Customer Details</h3>
 
-              <input
-                type="text"
-                placeholder="Customer name"
-                value={customerName}
-                onChange={(event) =>
-                  setCustomerName(event.target.value)
-                }
-              />
+              <label>
+                Customer Name *
+                <input
+                  type="text"
+                  placeholder="Enter customer name"
+                  value={customerName}
+                  onChange={(event) => setCustomerName(event.target.value)}
+                />
+              </label>
 
-              <input
-                type="tel"
-                placeholder="Customer phone number"
-                value={customerPhone}
-                onChange={(event) =>
-                  setCustomerPhone(event.target.value)
-                }
-              />
+              <label>
+                Phone Number
+                <input
+                  type="tel"
+                  placeholder="Enter customer phone number"
+                  value={customerPhone}
+                  onChange={(event) => setCustomerPhone(event.target.value)}
+                />
+              </label>
+
+              <label>
+                Discount Amount (₹)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Enter discount"
+                  value={discount}
+                  onChange={(event) => setDiscount(event.target.value)}
+                />
+              </label>
+
+              <label>
+                Payment Method
+                <select
+                  value={paymentMethod}
+                  onChange={(event) => setPaymentMethod(event.target.value)}
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Card">Card</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+              </label>
             </div>
 
             <div className="bill-content">
@@ -486,18 +528,29 @@ if (!refreshError) {
 
               <div className="bill-customer">
                 <p>
-                  Customer: {customerName || '________________'}
+                  <strong>Invoice No:</strong>{' '}
+                  {savedInvoice || 'Generated after saving'}
                 </p>
                 <p>
-                  Phone: {customerPhone || '________________'}
+                  <strong>Date:</strong>{' '}
+                  {new Date().toLocaleDateString('en-IN')}
                 </p>
-                  <p>Date: {new Date().toLocaleDateString('en-IN')}</p>
+                <p>
+                  <strong>Customer:</strong>{' '}
+                  {customerName || '________________'}
+                </p>
+                <p>
+                  <strong>Phone:</strong>{' '}
+                  {customerPhone || '________________'}
+                </p>
+                <p>
+                  <strong>Payment:</strong> {paymentMethod}
+                </p>
               </div>
 
               {cart.length === 0 ? (
                 <p className="status-message">
-                  No products added yet. Add products from the
-                  Products section.
+                  No products added yet. Add products from the Products section.
                 </p>
               ) : (
                 <div className="bill-table-wrapper">
@@ -505,7 +558,8 @@ if (!refreshError) {
                     <thead>
                       <tr>
                         <th>Product</th>
-                        <th>Price</th>
+                        <th>Unit</th>
+                        <th>Rate</th>
                         <th>Quantity</th>
                         <th>Amount</th>
                         <th className="no-print">Action</th>
@@ -516,41 +570,39 @@ if (!refreshError) {
                       {cart.map((item) => (
                         <tr key={item.id}>
                           <td>{item.name}</td>
+                          <td>{item.unit || 'Piece'}</td>
                           <td>
                             ₹{Number(item.selling_price || 0).toFixed(2)}
                           </td>
                           <td>
                             <div className="quantity-controls">
                               <button
+                                type="button"
                                 className="no-print"
-                                onClick={() =>
-                                  updateQuantity(item.id, -1)
-                                }
+                                onClick={() => updateQuantity(item.id, -1)}
                               >
                                 −
                               </button>
 
-                              {item.quantity}
+                              <span>{item.quantity}</span>
 
                               <button
+                                type="button"
                                 className="no-print"
-                                onClick={() =>
-                                  updateQuantity(item.id, 1)
-                                }
+                                onClick={() => updateQuantity(item.id, 1)}
                               >
                                 +
                               </button>
                             </div>
                           </td>
                           <td>
-                            ₹
-                            {(
-                              Number(item.selling_price || 0) *
-                              item.quantity
+                            ₹{(
+                              Number(item.selling_price || 0) * item.quantity
                             ).toFixed(2)}
                           </td>
                           <td className="no-print">
                             <button
+                              type="button"
                               className="remove-btn"
                               onClick={() => removeFromCart(item.id)}
                             >
@@ -564,24 +616,51 @@ if (!refreshError) {
                 </div>
               )}
 
-              <div className="bill-total">
-                <h3>Total: ₹{total.toFixed(2)}</h3>
+              <div className="bill-summary">
+                <p>
+                  <span>Subtotal</span>
+                  <strong>₹{subtotal.toFixed(2)}</strong>
+                </p>
+
+                <p>
+                  <span>Discount</span>
+                  <strong>− ₹{discountAmount.toFixed(2)}</strong>
+                </p>
+
+                <div className="bill-total">
+                  <h3>Grand Total: ₹{total.toFixed(2)}</h3>
+                </div>
               </div>
 
+              <p className="bill-thanks">
+                Thank you for choosing Shree Basaveshwar Agro Agencies!
+              </p>
+
               <div className="bill-actions no-print">
-               <button
-  className="primary-btn"
-  onClick={printBill}
-  disabled={savingBill || !!savedInvoice}
->
-  {savingBill ? 'Saving Bill...' : savedInvoice ? 'Bill Saved' : 'Save & Print Bill'}
-</button>
                 <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={printBill}
+                  disabled={savingBill || !!savedInvoice}
+                >
+                  {savingBill
+                    ? 'Saving Bill...'
+                    : savedInvoice
+                      ? 'Bill Saved'
+                      : 'Save & Print Bill'}
+                </button>
+
+                <button
+                  type="button"
                   className="clear-btn"
-                 onClick={() => {
-  setCart([]);
-  setSavedInvoice('');
-}}
+                  onClick={() => {
+                    setCart([]);
+                    setSavedInvoice('');
+                    setCustomerName('');
+                    setCustomerPhone('');
+                    setDiscount(0);
+                    setPaymentMethod('Cash');
+                  }}
                 >
                   Clear Bill
                 </button>
@@ -590,8 +669,8 @@ if (!refreshError) {
           </div>
 
           <p className="billing-note">
-            Note: Bills are saved in Supabase after admin login, and product stock
-            is automatically updated when a sale is successful.
+            Note: Bills are saved in Supabase after admin login, and product
+            stock is automatically updated when a sale is successful.
           </p>
         </section>
 
