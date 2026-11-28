@@ -19,18 +19,19 @@ const categories = [
   'Insecticides',
   'Fungicides',
 ];
-const PRODUCT_IMAGES = {
-  Seeds:
-    'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700',
 
+const PRODUCT_IMAGES = {
   Fertilizers:
-    'https://images.unsplash.com/photo-1589923188900-85dae523342b?w=700',
+    'https://www.churiwaltechnopack.in/database_images/products/63013fdd201b41.jpg',
+
+  Seeds:
+    'https://cdn.shopify.com/s/files/1/0722/2059/files/fb-madhav-f1-tomato-seeds-round-red-file-9541.png?v=1737442999',
 
   Insecticides:
-    'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=700',
+    'https://image.made-in-china.com/229f0j00GQSfLnPrqlUc/diazinon-mp4.webp',
 
   Fungicides:
-    'https://images.unsplash.com/photo-1497250681960-ef046c08a56e?w=700',
+    'https://hiraagroindustries.com/assets/images/products/fungi-shield.jpg',
 };
 
 function getProductImage(product) {
@@ -51,27 +52,25 @@ function getProductImage(product) {
 
 
 const gallery = [
-  
   {
     title: 'Our Agro Agency',
     image: '/images/shop.png',
   },
-
   {
-    title: 'Our Shop Products',
-    image: '/images/shop.png',
+    title: 'Fertilizer Products',
+    image: PRODUCT_IMAGES.Fertilizers,
   },
   {
-    title: 'Fertilizers for Healthy Crops',
-    image: 'https://images.unsplash.com/photo-1589923188900-85dae523342b?w=900',
+    title: 'Quality Seeds',
+    image: PRODUCT_IMAGES.Seeds,
   },
   {
-    title: 'Quality Seeds for Better Harvests',
-    image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=900',
+    title: 'Insecticides',
+    image: PRODUCT_IMAGES.Insecticides,
   },
   {
-    title: 'Crop Care and Plant Protection',
-    image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=900',
+    title: 'Fungicides',
+    image: PRODUCT_IMAGES.Fungicides,
   },
 ];
 
@@ -272,7 +271,7 @@ if (!refreshError) {
 
           <div className="hero-image">
             <img
-              src="/images/shop.jpg"
+              src="/images/shop.png"
               alt="Shree Basaveshwar Agro Agencies shop"
               onError={(event) => {
                 event.currentTarget.src =
