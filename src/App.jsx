@@ -19,7 +19,6 @@ const categories = [
   'Insecticides',
   'Fungicides',
 ];
-
 const PRODUCT_IMAGES = {
   Seeds:
     'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=700',
@@ -48,15 +47,16 @@ function getProductImage(product) {
 
   return PRODUCT_IMAGES.Seeds;
 }
+
+
+
 const gallery = [
+  
   {
     title: 'Our Agro Agency',
-    image: '/images/shop.jpg',
+    image: '/images/shop.png',
   },
-  {
-    title: 'Inside Our Shop',
-    image: '/images/inside-shop.png',
-  },
+
   {
     title: 'Our Shop Products',
     image: '/images/shop.png',
@@ -348,22 +348,14 @@ if (!refreshError) {
                 <article className="product-card" key={product.id}>
                   <div className="product-image">
                     <img
-                      src={
-                        product.image_url ||
-                        (product.category?.toLowerCase() === 'seeds'
-                          ? 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=600'
-                          : product.category?.toLowerCase() === 'fertilizers'
-                            ? 'https://images.unsplash.com/photo-1589923188900-85dae523342b?w=600'
-                            : product.category?.toLowerCase() === 'insecticides'
-                              ? 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600'
-                              : 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600')
-                      }
-                      alt={product.name}
-                      onError={(event) => {
-                        event.currentTarget.src =
-                          'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600';
-                      }}
-                    />
+  src={getProductImage(product)}
+  alt={product.name}
+  loading="lazy"
+  onError={(event) => {
+    event.currentTarget.onerror = null;
+    event.currentTarget.src = PRODUCT_IMAGES.Seeds;
+  }}
+/>
                   </div>
 
                   <div className="product-info">
