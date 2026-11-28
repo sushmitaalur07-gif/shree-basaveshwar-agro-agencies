@@ -271,7 +271,7 @@ if (!refreshError) {
 
           <div className="hero-image">
             <img
-              src="/images/shop.png"
+              src="/images/shop.jpg"
               alt="Shree Basaveshwar Agro Agencies shop"
               onError={(event) => {
                 event.currentTarget.src =
@@ -396,7 +396,7 @@ if (!refreshError) {
         <section className="about-section" id="about">
           <div className="about-image">
             <img
-              src="/images/inside-shop.png"
+              src="/images/shop.png"
               alt="Inside Shree Basaveshwar Agro Agencies"
               onError={(event) => {
                 event.currentTarget.src =
