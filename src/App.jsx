@@ -192,7 +192,9 @@ async function printBill() {
     alert('Discount cannot be negative.');
     return;
   }
+const { data: { session } } = await supabase.auth.getSession();
 
+console.log('Billing session:', session?.user?.id);
   setSavingBill(true);
 
   try {
